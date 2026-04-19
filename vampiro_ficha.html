@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vampiro: A Máscara — Criador de Ficha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blood: #8B0000;
+  --blood-dark: #4a0000;
+  --blood-light: #c0392b;
+  --gold: #c9a84c;
+  --gold-light: #e8c97a;
+  --parchment: #f5f0e8;
+  --parchment-dark: #ede5d0;
+  --ink: #1a1208;
+  --ink-light: #3d2b1f;
+  --shadow: #0a0704;
+  --muted: #7a6a5a;
+  --surface: #2a1a0e;
+  --surface-light: #3d2b1f;
+  --green-ok: #2d6a2d;
+  --border: rgba(201,168,76,0.25);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--shadow);
+  color: var(--parchment);
+  font-family: 'Crimson Text', Georgia, serif;
+  font-size: 16px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: 
+    radial-gradient(ellipse at 20% 0%, rgba(139,0,0,0.15) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 100%, rgba(74,0,0,0.2) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* LAYOUT */
+.app { display: grid; grid-template-columns: 1fr 380px; min-height: 100vh; position: relative; z-index: 1; }
+.main { padding: 0; overflow-y: auto; }
+.sidebar { background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+
+/* HEADER */
+.header {
+  background: linear-gradient(180deg, var(--blood-dark) 0%, var(--surface) 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 2rem 2.5rem 1.5rem;
+  text-align: center;
+}
+.header-symbol { font-size: 2.5rem; display: block; margin-bottom: 0.5rem; opacity: 0.9; }
+.header h1 { font-family: 'Cinzel', serif; font-size: 1.5rem; font-weight: 700; color: var(--gold); letter-spacing: 0.1em; line-height: 1.2; }
+.header p { font-size: 0.85rem; color: var(--muted); margin-top: 0.25rem; font-style: italic; }
+
+/* STEPS NAV */
+.steps-nav { display: flex; border-bottom: 1px solid var(--border); background: rgba(0,0,0,0.3); }
+.step-btn {
+  flex: 1; padding: 0.75rem 0.5rem; background: transparent;
+  border: none; border-bottom: 2px solid transparent;
+  color: var(--muted); cursor: pointer; font-family: 'Cinzel', serif;
+  font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em;
+  text-transform: uppercase; transition: all 0.2s;
+}
+.step-btn:hover { color: var(--parchment); background: rgba(201,168,76,0.05); }
+.step-btn.active { color: var(--gold); border-bottom-color: var(--blood); background: rgba(139,0,0,0.1); }
+.step-num { display: block; font-size: 1rem; margin-bottom: 2px; color: inherit; }
+
+/* SECTIONS */
+.section { display: none; padding: 2rem 2.5rem; }
+.section.active { display: block; }
+.section-title {
+  font-family: 'Cinzel', serif; font-size: 1.1rem; font-weight: 600;
+  color: var(--gold); border-bottom: 1px solid var(--border);
+  padding-bottom: 0.5rem; margin-bottom: 1.5rem; letter-spacing: 0.05em;
+}
+
+/* FORM ELEMENTS */
+label { display: block; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.3rem; font-family: 'Inter', sans-serif; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; background: rgba(0,0,0,0.4); border: 1px solid var(--border);
+  border-radius: 4px; color: var(--parchment); padding: 0.5rem 0.75rem;
+  font-family: 'Crimson Text', serif; font-size: 1rem;
+  transition: border-color 0.2s; outline: none;
+}
+input[type=text]:focus, input[type=number]:focus, select:focus, textarea:focus { border-color: var(--gold); }
+select { cursor: pointer; }
+select option { background: var(--surface); }
+textarea { resize: vertical; min-height: 80px; }
+.field { margin-bottom: 1.25rem; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.field-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+
+/* CLAN CARDS */
+.clan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem; }
+.clan-card {
+  background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 6px;
+  padding: 0.75rem; cursor: pointer; transition: all 0.2s; text-align: center;
+}
+.clan-card:hover { border-color: var(--gold); background: rgba(201,168,76,0.08); transform: translateY(-1px); }
+.clan-card.selected { border-color: var(--blood); background: rgba(139,0,0,0.2); box-shadow: 0 0 12px rgba(139,0,0,0.3); }
+.clan-icon { font-size: 1.6rem; display: block; margin-bottom: 0.4rem; }
+.clan-name { font-family: 'Cinzel', serif; font-size: 0.75rem; font-weight: 600; color: var(--gold); letter-spacing: 0.05em; }
+.clan-nick { font-size: 0.7rem; color: var(--muted); margin-top: 0.15rem; font-style: italic; }
+
+/* CLAN DETAIL */
+.clan-detail {
+  background: rgba(139,0,0,0.1); border: 1px solid rgba(139,0,0,0.4);
+  border-radius: 6px; padding: 1.25rem; margin-bottom: 1.5rem; display: none;
+}
+.clan-detail.show { display: block; }
+.clan-detail h3 { font-family: 'Cinzel', serif; color: var(--gold); font-size: 1rem; margin-bottom: 0.75rem; }
+.clan-detail-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem; }
+.clan-tag { font-size: 0.75rem; font-family: 'Inter', sans-serif; }
+.clan-tag strong { color: var(--gold-light); display: block; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.2rem; }
+.clan-tag span { color: var(--parchment-dark); }
+.weakness-box { background: rgba(74,0,0,0.3); border-left: 3px solid var(--blood); border-radius: 0 4px 4px 0; padding: 0.6rem 0.75rem; font-size: 0.85rem; color: var(--parchment-dark); margin-top: 0.5rem; }
+.weakness-box strong { color: var(--blood-light); font-family: 'Inter', sans-serif; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; display: block; margin-bottom: 0.25rem; }
+
+/* ATTRIBUTES */
+.attr-group { margin-bottom: 1.75rem; }
+.attr-group-title {
+  font-family: 'Cinzel', serif; font-size: 0.8rem; font-weight: 600;
+  color: var(--blood-light); letter-spacing: 0.1em; text-transform: uppercase;
+  margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;
+}
+.attr-group-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.attr-points-info { font-size: 0.75rem; color: var(--muted); margin-left: auto; font-family: 'Inter', sans-serif; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.attr-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.6rem; }
+.attr-label { font-size: 0.9rem; color: var(--parchment); width: 130px; flex-shrink: 0; }
+.dots { display: flex; gap: 5px; }
+.dot {
+  width: 16px; height: 16px; border-radius: 50%; cursor: pointer;
+  border: 1.5px solid var(--muted); background: transparent;
+  transition: all 0.15s; flex-shrink: 0;
+}
+.dot.filled { background: var(--blood); border-color: var(--blood-light); box-shadow: 0 0 4px rgba(139,0,0,0.5); }
+.dot:hover { border-color: var(--gold); }
+.attr-note { font-size: 0.7rem; color: var(--muted); font-style: italic; margin-left: 0.25rem; }
+
+/* POINTS COUNTER */
+.points-bar { background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+.points-bar-label { font-family: 'Inter', sans-serif; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.points-bar-count { font-family: 'Cinzel', serif; font-size: 1.1rem; color: var(--gold); }
+.points-bar-count.warn { color: var(--blood-light); }
+.points-bar-count.ok { color: #5a9e5a; }
+.priority-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1.25rem; }
+.priority-box {
+  background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px;
+  padding: 0.75rem; text-align: center; cursor: pointer; transition: all 0.2s;
+}
+.priority-box:hover { border-color: var(--gold); }
+.priority-box.selected-primary { border-color: var(--gold); background: rgba(201,168,76,0.12); }
+.priority-box.selected-secondary { border-color: #7a9e7a; background: rgba(90,158,90,0.1); }
+.priority-box.selected-tertiary { border-color: #7a6a8a; background: rgba(120,100,140,0.1); }
+.priority-label { font-family: 'Cinzel', serif; font-size: 0.75rem; color: var(--gold); display: block; }
+.priority-pts { font-size: 1.2rem; font-weight: 600; color: var(--parchment); display: block; }
+.priority-type { font-size: 0.65rem; color: var(--muted); font-style: italic; margin-top: 2px; display: block; }
+
+/* DISCIPLINES */
+.disc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.disc-item { background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; padding: 0.75rem; }
+.disc-item.clan-disc { border-color: rgba(139,0,0,0.5); background: rgba(139,0,0,0.1); }
+.disc-item-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; }
+.disc-name { font-family: 'Cinzel', serif; font-size: 0.8rem; color: var(--parchment); }
+.disc-clan-badge { font-size: 0.6rem; background: var(--blood-dark); color: var(--gold-light); padding: 1px 5px; border-radius: 3px; font-family: 'Inter', sans-serif; text-transform: uppercase; letter-spacing: 0.05em; }
+.disc-desc { font-size: 0.75rem; color: var(--muted); font-style: italic; }
+
+/* BACKGROUNDS */
+.bg-item { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; padding: 0.6rem 0.75rem; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; }
+.bg-item input[type=text] { flex: 1; border: none; background: transparent; padding: 0; font-size: 0.9rem; }
+.bg-item input[type=text]:focus { outline: none; }
+
+/* VIRTUES */
+.virtue-item { margin-bottom: 1.25rem; padding: 1rem; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; }
+.virtue-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem; }
+.virtue-name { font-family: 'Cinzel', serif; font-size: 0.9rem; color: var(--gold); }
+.virtue-desc { font-size: 0.8rem; color: var(--muted); font-style: italic; }
+
+/* DERIVED STATS */
+.derived-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
+.derived-stat { background: rgba(139,0,0,0.15); border: 1px solid rgba(139,0,0,0.4); border-radius: 6px; padding: 0.75rem; text-align: center; }
+.derived-value { font-family: 'Cinzel', serif; font-size: 1.5rem; color: var(--gold); display: block; }
+.derived-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-family: 'Inter', sans-serif; }
+
+/* SUMMARY / FICHA */
+.ficha-sheet { background: var(--parchment); color: var(--ink); border-radius: 8px; padding: 2rem; font-family: 'Crimson Text', serif; }
+.ficha-header { text-align: center; border-bottom: 2px solid var(--ink); padding-bottom: 1rem; margin-bottom: 1.5rem; }
+.ficha-header h2 { font-family: 'Cinzel', serif; font-size: 1.4rem; color: var(--blood-dark); letter-spacing: 0.1em; }
+.ficha-header p { font-size: 0.85rem; color: var(--ink-light); font-style: italic; }
+.ficha-section { margin-bottom: 1.5rem; }
+.ficha-section h3 { font-family: 'Cinzel', serif; font-size: 0.85rem; color: var(--blood-dark); letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 1px solid rgba(26,18,8,0.2); padding-bottom: 0.25rem; margin-bottom: 0.75rem; }
+.ficha-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; font-size: 0.9rem; border-bottom: 1px dotted rgba(26,18,8,0.15); padding-bottom: 0.3rem; }
+.ficha-row span:first-child { color: var(--ink-light); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; font-family: 'Inter', sans-serif; font-weight: 500; }
+.ficha-dots { display: flex; gap: 3px; }
+.ficha-dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--ink); }
+.ficha-dot.f { background: var(--ink); }
+.ficha-3col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; }
+
+/* BUTTONS */
+.btn {
+  font-family: 'Cinzel', serif; font-size: 0.8rem; letter-spacing: 0.08em;
+  padding: 0.6rem 1.25rem; border-radius: 4px; cursor: pointer;
+  border: 1px solid; transition: all 0.2s; text-transform: uppercase;
+}
+.btn-primary { background: var(--blood); border-color: var(--blood-light); color: var(--parchment); }
+.btn-primary:hover { background: var(--blood-light); }
+.btn-outline { background: transparent; border-color: var(--border); color: var(--muted); }
+.btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+.btn-gold { background: transparent; border-color: var(--gold); color: var(--gold); }
+.btn-gold:hover { background: rgba(201,168,76,0.15); }
+.btn-row { display: flex; gap: 0.75rem; margin-top: 1.5rem; justify-content: flex-end; }
+
+/* AI SIDEBAR */
+.ai-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
+.ai-header h3 { font-family: 'Cinzel', serif; font-size: 0.85rem; color: var(--gold); letter-spacing: 0.08em; }
+.ai-header p { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; font-style: italic; }
+.ai-messages { flex: 1; overflow-y: auto; padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.ai-msg { border-radius: 8px; padding: 0.75rem 1rem; font-size: 0.9rem; line-height: 1.6; max-width: 100%; }
+.ai-msg.assistant { background: rgba(139,0,0,0.15); border: 1px solid rgba(139,0,0,0.3); color: var(--parchment); }
+.ai-msg.user { background: rgba(0,0,0,0.4); border: 1px solid var(--border); color: var(--parchment-dark); align-self: flex-end; }
+.ai-msg .msg-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; font-family: 'Inter', sans-serif; font-weight: 600; margin-bottom: 0.3rem; color: var(--muted); }
+.ai-msg.assistant .msg-label { color: var(--blood-light); }
+.ai-loading { display: flex; gap: 4px; align-items: center; padding: 0.5rem 0; }
+.ai-loading span { width: 7px; height: 7px; border-radius: 50%; background: var(--blood-light); animation: pulse 1.2s infinite; }
+.ai-loading span:nth-child(2) { animation-delay: 0.2s; }
+.ai-loading span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes pulse { 0%,80%,100%{opacity:0.3} 40%{opacity:1} }
+.ai-input-area { padding: 1rem 1.25rem; border-top: 1px solid var(--border); }
+.ai-input-area textarea {
+  width: 100%; background: rgba(0,0,0,0.4); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--parchment); padding: 0.6rem 0.75rem;
+  font-family: 'Crimson Text', serif; font-size: 0.9rem; resize: none;
+  min-height: 72px; outline: none; transition: border-color 0.2s;
+}
+.ai-input-area textarea:focus { border-color: var(--gold); }
+.ai-input-area textarea::placeholder { color: var(--muted); font-style: italic; }
+.ai-send-row { display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem; }
+.ai-hint { font-size: 0.7rem; color: var(--muted); font-style: italic; }
+.quick-btns { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
+.quick-btn {
+  background: rgba(0,0,0,0.4); border: 1px solid var(--border);
+  border-radius: 20px; color: var(--muted); cursor: pointer;
+  font-family: 'Crimson Text', serif; font-size: 0.75rem;
+  padding: 0.3rem 0.7rem; transition: all 0.15s;
+}
+.quick-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+/* PROGRESS */
+.progress-bar { height: 3px; background: var(--border); position: relative; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--blood); transition: width 0.5s ease; }
+
+/* PRINT */
+@media print {
+  .sidebar, .steps-nav, .btn-row, .header { display: none !important; }
+  .app { grid-template-columns: 1fr; }
+  body { background: white; color: black; }
+  .section { display: block !important; }
+  .section:not(.print-section) { display: none !important; }
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); }
+::-webkit-scrollbar-thumb { background: var(--blood-dark); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--blood); }
+
+/* TOAST */
+.toast { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%); background: var(--blood-dark); border: 1px solid var(--blood); color: var(--parchment); padding: 0.6rem 1.25rem; border-radius: 6px; font-family: 'Cinzel', serif; font-size: 0.8rem; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 9999; }
+.toast.show { opacity: 1; }
+
+.helper-tip { background: rgba(201,168,76,0.08); border: 1px solid rgba(201,168,76,0.2); border-radius: 6px; padding: 0.75rem 1rem; font-size: 0.85rem; color: var(--parchment-dark); margin-bottom: 1.25rem; }
+.helper-tip strong { color: var(--gold-light); }
+</style>
+</head>
+<body>
+
+<div class="app">
+<!-- MAIN CONTENT -->
+<div class="main">
+  <div class="header">
+    <span class="header-symbol">🩸</span>
+    <h1>Vampiro: A Máscara<br><span style="font-size:0.75rem;font-weight:400;color:var(--gold-light);letter-spacing:0.15em">Edição de 20º Aniversário</span></h1>
+    <p>Criador de Ficha de Personagem</p>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:20%"></div></div>
+
+  <div class="steps-nav">
+    <button class="step-btn active" onclick="goStep(1,this)" id="stepBtn1"><span class="step-num">①</span>Conceito</button>
+    <button class="step-btn" onclick="goStep(2,this)" id="stepBtn2"><span class="step-num">②</span>Atributos</button>
+    <button class="step-btn" onclick="goStep(3,this)" id="stepBtn3"><span class="step-num">③</span>Habilidades</button>
+    <button class="step-btn" onclick="goStep(4,this)" id="stepBtn4"><span class="step-num">④</span>Vantagens</button>
+    <button class="step-btn" onclick="goStep(5,this)" id="stepBtn5"><span class="step-num">⑤</span>Toques Finais</button>
+    <button class="step-btn" onclick="goStep(6,this)" id="stepBtn6"><span class="step-num">📋</span>Ficha Final</button>
+  </div>
+
+  <!-- STEP 1: CONCEITO -->
+  <div class="section active" id="step1">
+    <div class="section-title">Passo 1 — Conceito do Personagem</div>
+    <div class="helper-tip">O conceito é quem seu personagem era <strong>antes de ser Abraçado</strong>. Nome, ocupação, personalidade. Escolha também seu Clã — ele define suas Disciplinas nativas e fraqueza.</div>
+
+    <div class="field-row">
+      <div class="field"><label>Nome do Personagem</label><input type="text" id="charName" placeholder="Ex: Marco Antunes" oninput="updateSidebar()"></div>
+      <div class="field"><label>Jogador</label><input type="text" id="playerName" placeholder="Seu nome"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Conceito (ocupação em vida)</label>
+        <select id="charConcept" onchange="updateSidebar()">
+          <option value="">— Selecione —</option>
+          <option>Artista (músico, ator, artista plástico)</option><option>Criminoso (mafioso, traficante, ladrão)</option>
+          <option>Investigador (detetive, policial, agente)</option><option>Intelectual (escritor, cientista, filósofo)</option>
+          <option>Político (juiz, assessor, conselheiro)</option><option>Profissional (médico, engenheiro, advogado)</option>
+          <option>Repórter (jornalista, blogueiro)</option><option>Soldado (guarda-costas, militar, assassino)</option>
+          <option>Socialite (celebridade, influencer)</option><option>Trabalhador (operário, motorista, fazendeiro)</option>
+          <option>Errante (vagabundo, nômade, drogado)</option><option>Criança (jovem, pária, fugitivo)</option>
+        </select>
+      </div>
+      <div class="field"><label>Geração</label>
+        <select id="charGen"><option value="13">13ª (novato)</option><option value="12">12ª</option><option value="11">11ª</option><option value="10">10ª</option><option value="9">9ª (experiente)</option></select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Natureza (eu real)</label>
+        <select id="charNature">
+          <option value="">— Selecione —</option>
+          <option>Arquiteto — constrói algo de valor</option><option>Autocrata — precisa de controle</option>
+          <option>Bon Vivant — a vida é prazer</option><option>Caçador de Emoções — a corrida importa</option>
+          <option>Capitão — você cuida dos seus</option><option>Celebrante — sua causa traz alegria</option>
+          <option>Cientista — tudo é um enigma</option><option>Conformista — segue e observa</option>
+          <option>Diretor — supervisiona o que deve ser feito</option><option>Fanático — a causa é tudo</option>
+          <option>Galante — você é o show</option><option>Guru — convincente espiritualmente</option>
+          <option>Idealista — acredita em algo maior</option><option>Juiz — seu julgamento melhora as coisas</option>
+          <option>Mártir — sofre pelo bem maior</option><option>Monstro — você é maldito, aja como tal</option>
+          <option>Penitente — a não-vida é uma maldição</option><option>Rebelde — não segue as regras de ninguém</option>
+          <option>Sobrevivente — nada pode te manter no chão</option><option>Solitário — faz seu próprio caminho</option>
+          <option>Visionário — algo existe além de tudo isso</option>
+        </select>
+      </div>
+      <div class="field"><label>Comportamento (máscara)</label>
+        <select id="charBehavior">
+          <option value="">— Selecione —</option>
+          <option>Arquiteto</option><option>Autocrata</option><option>Bon Vivant</option>
+          <option>Caçador de Emoções</option><option>Conformista</option><option>Diretor</option>
+          <option>Fanático</option><option>Galante</option><option>Idealista</option>
+          <option>Juiz</option><option>Malandro</option><option>Mártir</option>
+          <option>Penitente</option><option>Rebelde</option><option>Solitário</option>
+          <option>Visionário</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:0.5rem">Escolha seu Clã</div>
+    <div class="clan-grid" id="clanGrid"></div>
+    <div class="clan-detail" id="clanDetail"></div>
+
+    <div class="field"><label>História de fundo (opcional)</label>
+      <textarea id="charHistory" placeholder="Quem era seu personagem em vida? Como foi Abraçado? O que o motiva agora?"></textarea>
+    </div>
+    <div class="btn-row"><button class="btn btn-primary" onclick="goStep(2)">Próximo: Atributos →</button></div>
+  </div>
+
+  <!-- STEP 2: ATTRIBUTES -->
+  <div class="section" id="step2">
+    <div class="section-title">Passo 2 — Selecione os Atributos</div>
+    <div class="helper-tip">Primeiro, defina a <strong>prioridade</strong> das 3 categorias. Depois distribua os pontos. Todos os atributos começam com 1 ponto automaticamente.</div>
+
+    <div class="priority-row" id="attrPriority">
+      <div class="priority-box" onclick="setPriority('attr','physical',this)" id="ap-physical">
+        <span class="priority-label">Físico</span>
+        <span class="priority-pts" id="ap-pts-physical">?</span>
+        <span class="priority-type">Força · Destreza · Vigor</span>
+      </div>
+      <div class="priority-box" onclick="setPriority('attr','social',this)" id="ap-social">
+        <span class="priority-label">Social</span>
+        <span class="priority-pts" id="ap-pts-social">?</span>
+        <span class="priority-type">Carisma · Manipulação · Aparência</span>
+      </div>
+      <div class="priority-box" onclick="setPriority('attr','mental',this)" id="ap-mental">
+        <span class="priority-label">Mental</span>
+        <span class="priority-pts" id="ap-pts-mental">?</span>
+        <span class="priority-type">Percepção · Inteligência · Raciocínio</span>
+      </div>
+    </div>
+
+    <div class="attr-group">
+      <div class="attr-group-title">Físico <span class="attr-points-info" id="phys-info">pontos gastos: 0</span></div>
+      <div id="attrs-physical"></div>
+    </div>
+    <div class="attr-group">
+      <div class="attr-group-title">Social <span class="attr-points-info" id="soc-info">pontos gastos: 0</span></div>
+      <div id="attrs-social"></div>
+    </div>
+    <div class="attr-group">
+      <div class="attr-group-title">Mental <span class="attr-points-info" id="ment-info">pontos gastos: 0</span></div>
+      <div id="attrs-mental"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-outline" onclick="goStep(1)">← Voltar</button>
+      <button class="btn btn-primary" onclick="goStep(3)">Próximo: Habilidades →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: SKILLS -->
+  <div class="section" id="step3">
+    <div class="section-title">Passo 3 — Selecione as Habilidades</div>
+    <div class="helper-tip">Habilidades <strong>não começam com pontos automáticos</strong>. Nenhuma pode passar de 3 nesta fase. Priorize as categorias primeiro.</div>
+
+    <div class="priority-row">
+      <div class="priority-box" onclick="setPriority('skill','talents',this)" id="sp-talents">
+        <span class="priority-label">Talentos</span>
+        <span class="priority-pts" id="sp-pts-talents">?</span>
+        <span class="priority-type">Intuitivos / inatos</span>
+      </div>
+      <div class="priority-box" onclick="setPriority('skill','pericias',this)" id="sp-pericias">
+        <span class="priority-label">Perícias</span>
+        <span class="priority-pts" id="sp-pts-pericias">?</span>
+        <span class="priority-type">Treinamento rigoroso</span>
+      </div>
+      <div class="priority-box" onclick="setPriority('skill','knowledge',this)" id="sp-knowledge">
+        <span class="priority-label">Conhecimentos</span>
+        <span class="priority-pts" id="sp-pts-knowledge">?</span>
+        <span class="priority-type">Aprendizado acadêmico</span>
+      </div>
+    </div>
+
+    <div class="attr-group">
+      <div class="attr-group-title">Talentos <span class="attr-points-info" id="tal-info">pontos gastos: 0</span></div>
+      <div id="skills-talents"></div>
+    </div>
+    <div class="attr-group">
+      <div class="attr-group-title">Perícias <span class="attr-points-info" id="per-info">pontos gastos: 0</span></div>
+      <div id="skills-pericias"></div>
+    </div>
+    <div class="attr-group">
+      <div class="attr-group-title">Conhecimentos <span class="attr-points-info" id="kno-info">pontos gastos: 0</span></div>
+      <div id="skills-knowledge"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-outline" onclick="goStep(2)">← Voltar</button>
+      <button class="btn btn-primary" onclick="goStep(4)">Próximo: Vantagens →</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: ADVANTAGES -->
+  <div class="section" id="step4">
+    <div class="section-title">Passo 4 — Selecione as Vantagens</div>
+    <div class="helper-tip">Disciplinas do Clã são suas <strong>3 primeiras obrigatórias</strong> (1 ponto cada, grátis). Você tem 5 pontos para Antecedentes e 7 para Virtudes (1 automático em cada virtude).</div>
+
+    <div class="section-title" style="font-size:0.85rem;margin-top:0">Disciplinas (3 pontos — escolha 3 iniciais)</div>
+    <div class="disc-grid" id="discGrid"></div>
+
+    <div class="section-title" style="font-size:0.85rem;margin-top:1.5rem">Antecedentes (5 pontos)</div>
+    <div class="points-bar">
+      <span class="points-bar-label">Pontos disponíveis</span>
+      <span class="points-bar-count" id="bgPtsDisplay">5</span>
+    </div>
+    <div id="bgList"></div>
+
+    <div class="section-title" style="font-size:0.85rem;margin-top:1.5rem">Virtudes (7 pontos — 1 automático em cada)</div>
+    <div id="virtueList"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-outline" onclick="goStep(3)">← Voltar</button>
+      <button class="btn btn-primary" onclick="goStep(5)">Próximo: Toques Finais →</button>
+    </div>
+  </div>
+
+  <!-- STEP 5: FINISHING -->
+  <div class="section" id="step5">
+    <div class="section-title">Passo 5 — Toques Finais</div>
+    <div class="helper-tip">Valores derivados são calculados automaticamente. Distribua os <strong>15 pontos bônus</strong> para personalizar seu personagem.</div>
+
+    <div class="derived-grid" id="derivedStats"></div>
+
+    <div class="section-title" style="font-size:0.85rem">Pontos Bônus (15 pontos)</div>
+    <div class="points-bar">
+      <span class="points-bar-label">Pontos bônus restantes</span>
+      <span class="points-bar-count" id="bonusPtsDisplay">15</span>
+    </div>
+
+    <div class="helper-tip" style="margin-bottom:1rem">
+      <strong>Custo:</strong> Atributos = 5pts · Habilidades = 2pts · Disciplinas = 7pts · Antecedentes = 1pt · Virtudes = 2pts · Humanidade = 2pts · Força de Vontade = 1pt
+    </div>
+
+    <div class="attr-group"><div class="attr-group-title">Atributos Extras (custo: 5 pts)</div><div id="bonus-attrs"></div></div>
+    <div class="attr-group"><div class="attr-group-title">Habilidades Extras (custo: 2 pts)</div><div id="bonus-skills"></div></div>
+
+    <div class="field"><label>Qualidades e Defeitos (opcional — máx. 7 pts)</label>
+      <textarea id="charQualities" placeholder="Descreva qualidades e defeitos combinados com o Narrador..."></textarea>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-outline" onclick="goStep(4)">← Voltar</button>
+      <button class="btn btn-primary" onclick="goStep(6)">Ver Ficha Final →</button>
+    </div>
+  </div>
+
+  <!-- STEP 6: FINAL SHEET -->
+  <div class="section print-section" id="step6">
+    <div class="section-title">Ficha de Personagem — Pronto!</div>
+    <div id="fichaFinal"></div>
+    <div class="btn-row">
+      <button class="btn btn-outline" onclick="goStep(5)">← Voltar</button>
+      <button class="btn btn-gold" onclick="window.print()">Imprimir Ficha</button>
+      <button class="btn btn-primary" onclick="saveChar()">Salvar (JSON)</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI SIDEBAR -->
+<div class="sidebar">
+  <div class="ai-header">
+    <h3>🧛 Assistente das Trevas</h3>
+    <p>Tire suas dúvidas sobre o jogo</p>
+  </div>
+  <div class="ai-messages" id="aiMessages">
+    <div class="ai-msg assistant">
+      <div class="msg-label">Assistente</div>
+      Bem-vindo ao criador de fichas de Vampiro: A Máscara! Estou aqui para responder suas dúvidas sobre regras, Clãs, Disciplinas ou qualquer coisa do jogo. O que você quer saber?
+    </div>
+  </div>
+  <div class="ai-input-area">
+    <div class="quick-btns">
+      <button class="quick-btn" onclick="askQuick('Como funciona o sistema de dados?')">Como funcionam os dados?</button>
+      <button class="quick-btn" onclick="askQuick('O que é Humanidade?')">O que é Humanidade?</button>
+      <button class="quick-btn" onclick="askQuick('Qual Clã é mais fácil para iniciantes?')">Clã para iniciante?</button>
+      <button class="quick-btn" onclick="askQuick('Como funciona o frenesi?')">O que é frenesi?</button>
+      <button class="quick-btn" onclick="askQuick('O que são Disciplinas?')">O que são Disciplinas?</button>
+      <button class="quick-btn" onclick="askQuick('O que é a Camarilla?')">O que é Camarilla?</button>
+    </div>
+    <textarea id="aiInput" placeholder="Pergunte sobre regras, Clãs, Disciplinas..." onkeydown="aiKeydown(event)"></textarea>
+    <div class="ai-send-row">
+      <span class="ai-hint">Enter + Shift para nova linha · Enter para enviar</span>
+      <button class="btn btn-primary" onclick="sendAI()" style="font-size:0.75rem;padding:0.4rem 1rem">Enviar</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== DATA ====================
+const CLANS = {
+  assamita: { name: "Assamita", nick: "Assassinos", icon: "🗡️", seita: "Independente / Camarilla", disc: ["Rapidez","Ofuscação","Quietus"], weakness: "Maldição do sangue Tremere: consumir o sangue de outro vampiro causa dano letal automático. Diablerie resulta em dano agravado.", attrFocus: "Físico (primário)", bestFor: "Assassinos, caçadores, personagens de ação furtiva" },
+  brujah: { name: "Brujah", nick: "Ralé", icon: "✊", seita: "Camarilla (jovens tendem ao Sabá)", disc: ["Rapidez","Potência","Presença"], weakness: "Dificuldades de frenesi são sempre 2 acima do normal. Nunca pode gastar Força de Vontade para EVITAR o frenesi.", attrFocus: "Físico (primário)", bestFor: "Guerreiros, rebeldes, personagens passionais" },
+  gangrel: { name: "Gangrel", nick: "Forasteiros", icon: "🐺", seita: "Camarilla (com ressalvas)", disc: ["Animalismo","Fortitude","Metamorfose"], weakness: "A cada frenesi, adquire uma característica animal permanente (física ou comportamental).", attrFocus: "Físico (primário)", bestFor: "Solitários, sobreviventes, personagens ligados à natureza" },
+  giovanni: { name: "Giovanni", nick: "Necromantes", icon: "💀", seita: "Independente", disc: ["Dominação","Necromancia","Potência"], weakness: "O Beijo causa o dobro de dano em mortais — vítimas podem morrer de dor antes de serem totalmente drenadas.", attrFocus: "Social ou Mental", bestFor: "Manipuladores, necromantes, personagens de intriga" },
+  lasombra: { name: "Lasombra", nick: "Guardiões", icon: "🌑", seita: "Sabá", disc: ["Dominação","Tenebrosidade","Potência"], weakness: "Não têm reflexo em nenhuma superfície: espelhos, água, vidro. Também não aparecem em fotos ou câmeras.", attrFocus: "Mental ou Social", bestFor: "Líderes sombrios, manipuladores, fanáticos religiosos" },
+  malkaviano: { name: "Malkaviano", nick: "Lunáticos", icon: "🌀", seita: "Camarilla", disc: ["Auspícios","Demência","Ofuscação"], weakness: "Todos sofrem de uma perturbação mental permanente e incurável. Pode ser usada criativamente na interpretação.", attrFocus: "Mental", bestFor: "Jogadores experientes em roleplay, personagens únicos e imprevisíveis" },
+  nosferatu: { name: "Nosferatu", nick: "Ratos de Esgoto", icon: "🦇", seita: "Camarilla", disc: ["Animalismo","Ofuscação","Potência"], weakness: "Aparência permanentemente 0, nunca pode ser melhorada. Incapazes de se misturar socialmente sem Ofuscação.", attrFocus: "Físico e Mental", bestFor: "Espiões, coletores de informação, personagens das sombras" },
+  ravnos: { name: "Ravnos", nick: "Enganadores", icon: "🎭", seita: "Independente", disc: ["Animalismo","Fortitude","Quimerismo"], weakness: "Escravo de um vício específico (mentira, roubo, crueldade). Deve ceder à tentação a não ser que passe em teste de Autocontrole.", attrFocus: "Físico e Social", bestFor: "Trapaceiros, nômades, personagens caóticos" },
+  setitas: { name: "Seg. de Set", nick: "Setitas / Serpentes", icon: "🐍", seita: "Independente", disc: ["Ofuscação","Presença","Serpentis"], weakness: "Reagem negativamente à luz intensa: +2 níveis de dano pela exposição (além dos danos normais solares).", attrFocus: "Mental e Social", bestFor: "Manipuladores, cultistas, personagens sedutores e misteriosos" },
+  toreador: { name: "Toreador", nick: "Degenerados", icon: "🌹", seita: "Camarilla", disc: ["Auspícios","Rapidez","Presença"], weakness: "Ao ver algo extraordinariamente belo, pode ficar encantado e incapaz de agir (teste de Autocontrole, dificuldade 6).", attrFocus: "Social (primário)", bestFor: "Socialites, artistas, personagens de influência política" },
+  tremere: { name: "Tremere", nick: "Feiticeiros", icon: "🔮", seita: "Camarilla", disc: ["Auspícios","Dominação","Taumaturgia"], weakness: "Laço de sangue se forma com apenas 2 doses (em vez de 3). Todos os novatos bebem do sangue dos anciões do Clã.", attrFocus: "Mental (primário)", bestFor: "Magos, estrategistas, personagens de poder arcano" },
+  tzimisce: { name: "Tzimisce", nick: "Demônios", icon: "🩸", seita: "Sabá", disc: ["Animalismo","Auspícios","Vicissitude"], weakness: "Deve descansar próximo a pelo menos dois punhados de sua terra natal. Cada noite sem isso reduz seus dados pela metade.", attrFocus: "Físico ou Mental extremo", bestFor: "Horror corporal, vilões, personagens alienígenas à humanidade" },
+  ventrue: { name: "Ventrue", nick: "Sangue Azul", icon: "👑", seita: "Camarilla", disc: ["Dominação","Fortitude","Presença"], weakness: "Só pode se alimentar de um tipo específico de sangue mortal (decidido na criação). Qualquer outro tipo é regurgitado.", attrFocus: "Social e Mental", bestFor: "Líderes, aristocratas, personagens políticos e de alta sociedade" }
+};
+
+const DISCIPLINES = {
+  "Animalismo": "Controle sobrenatural de animais e a Besta interior",
+  "Auspícios": "Percepção extra-sensorial, visões e premonições",
+  "Demência": "Inflinge loucura e confusão em outras mentes",
+  "Dominação": "Controle mental pelo olhar — ordens irresistíveis",
+  "Fortitude": "Resistência sobrenatural, inclusive a fogo e luz solar",
+  "Metamorfose": "Transformação de forma — garras, névoa, forma animal",
+  "Necromancia": "Invocar e controlar os mortos e o mundo espiritual",
+  "Ofuscação": "Invisibilidade e camuflagem sobrenatural",
+  "Potência": "Força física sobrenatural",
+  "Presença": "Atrair, fascinar e controlar multidões emocionalmente",
+  "Quietus": "Arte do assassinato — manipulação do próprio sangue",
+  "Quimerismo": "Criar ilusões e alucinações convincentes",
+  "Rapidez": "Velocidade e reflexos sobrenaturais",
+  "Serpentis": "Poderes reptilianos — língua, escamas, fascínio",
+  "Taumaturgia": "Feitiçaria do sangue — poder arcano e versátil",
+  "Tenebrosidade": "Controle sobrenatural das sombras e escuridão",
+  "Vicissitude": "Moldar carne e osso — transformação de corpos"
+};
+
+const BACKGROUNDS = ["Aliados","Contatos","Domínio","Fama","Geração","Identidade Alternativa","Influência","Lacaios","Mentor","Rebanho","Recursos","Status"];
+const ATTRS_PHYSICAL = ["Força","Destreza","Vigor"];
+const ATTRS_SOCIAL = ["Carisma","Manipulação","Aparência"];
+const ATTRS_MENTAL = ["Percepção","Inteligência","Raciocínio"];
+const SKILLS_TALENTS = ["Alerteza","Atletismo","Briga","Empatia","Esquiva","Expressão","Intimidação","Lábia","Liderança","Subterfúgio"];
+const SKILLS_PERICIAS = ["Animais","Armas Brancas","Armas de Fogo","Condução","Etiqueta","Furtividade","Meditação","Performance","Segurança","Sobrevivência","Tecnologia"];
+const SKILLS_KNOWLEDGE = ["Acadêmicos","Burocracia","Ciência","Direito","Finanças","Investigação","Linguística","Medicina","Ocultismo","Política","Tecnologia da Informação"];
+const VIRTUES = [
+  { id: "consciencia", name: "Consciência", desc: "Sua capacidade de reconhecer o bem e o mal. Base da Humanidade." },
+  { id: "autocontrole", name: "Autocontrole", desc: "Resistência ao frenesi. Quanto maior, mais fácil controlar a Besta." },
+  { id: "coragem", name: "Coragem", desc: "Base da Força de Vontade. Resistência ao medo e ao pânico." }
+];
+
+// ==================== STATE ====================
+const state = {
+  currentStep: 1,
+  clan: null,
+  attrs: {},
+  skills: {},
+  attrPriority: [],
+  skillPriority: [],
+  disciplines: {},
+  backgrounds: {},
+  virtues: { consciencia: 1, autocontrole: 1, coragem: 1 },
+  bonusSpent: 0
+};
+
+// init attrs/skills
+[...ATTRS_PHYSICAL,...ATTRS_SOCIAL,...ATTRS_MENTAL].forEach(a => state.attrs[a] = 1);
+[...SKILLS_TALENTS,...SKILLS_PERICIAS,...SKILLS_KNOWLEDGE].forEach(s => state.skills[s] = 0);
+Object.keys(DISCIPLINES).forEach(d => state.disciplines[d] = 0);
+
+// ==================== NAVIGATION ====================
+function goStep(n, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.step-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('step' + n).classList.add('active');
+  document.getElementById('stepBtn' + n).classList.add('active');
+  state.currentStep = n;
+  document.getElementById('progressFill').style.width = (n / 6 * 100) + '%';
+  if (n === 5) updateDerived();
+  if (n === 6) renderFichaFinal();
+  window.scrollTo(0,0);
+}
+
+// ==================== CLANS ====================
+function renderClans() {
+  const grid = document.getElementById('clanGrid');
+  grid.innerHTML = Object.entries(CLANS).map(([id, c]) => `
+    <div class="clan-card ${state.clan === id ? 'selected' : ''}" onclick="selectClan('${id}')" id="clan-${id}">
+      <span class="clan-icon">${c.icon}</span>
+      <div class="clan-name">${c.name}</div>
+      <div class="clan-nick">${c.nick}</div>
+    </div>
+  `).join('');
+}
+
+function selectClan(id) {
+  state.clan = id;
+  document.querySelectorAll('.clan-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('clan-' + id).classList.add('selected');
+  const c = CLANS[id];
+  const detail = document.getElementById('clanDetail');
+  detail.className = 'clan-detail show';
+  detail.innerHTML = `
+    <h3>${c.icon} ${c.name} — ${c.nick}</h3>
+    <div class="clan-detail-row">
+      <div class="clan-tag"><strong>Seita</strong><span>${c.seita}</span></div>
+      <div class="clan-tag"><strong>Foco de Atributo</strong><span>${c.attrFocus}</span></div>
+    </div>
+    <div class="clan-tag"><strong>Disciplinas do Clã</strong><span>${c.disc.join(' · ')}</span></div>
+    <div class="clan-tag" style="margin-top:0.5rem"><strong>Bom para</strong><span>${c.bestFor}</span></div>
+    <div class="weakness-box"><strong>⚠ Fraqueza do Clã</strong>${c.weakness}</div>
+  `;
+  updateSidebar();
+  renderDiscGrid();
+}
+
+// ==================== ATTRIBUTES ====================
+const ATTR_PRIORITY_PTS = [7, 5, 3];
+const SKILL_PRIORITY_PTS = [13, 9, 5];
+
+function setPriority(type, group, el) {
+  const arr = type === 'attr' ? state.attrPriority : state.skillPriority;
+  const prefix = type === 'attr' ? 'ap' : 'sp';
+  const idx = arr.indexOf(group);
+  if (idx >= 0) arr.splice(idx, 1);
+  else if (arr.length < 3) arr.push(group);
+  if (arr.length === 3) {
+    const pts = type === 'attr' ? ATTR_PRIORITY_PTS : SKILL_PRIORITY_PTS;
+    arr.forEach((g, i) => {
+      const box = document.getElementById(prefix + '-' + g);
+      if (box) {
+        box.className = 'priority-box ' + ['selected-primary','selected-secondary','selected-tertiary'][i];
+        const ptsEl = document.getElementById(prefix + '-pts-' + g);
+        if (ptsEl) ptsEl.textContent = '+' + pts[i] + ' pts';
+      }
+    });
+  }
+  renderAttrOrSkillInfo(type);
+}
+
+function getAttrMax(attr) {
+  const group = ATTRS_PHYSICAL.includes(attr) ? 'physical' : ATTRS_SOCIAL.includes(attr) ? 'social' : 'mental';
+  const idx = state.attrPriority.indexOf(group);
+  if (idx < 0) return 4; // default
+  return 1 + ATTR_PRIORITY_PTS[idx];
+}
+
+function renderAttrGroup(containerId, attrs, infoId) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = attrs.map(a => {
+    const val = state.attrs[a];
+    const isNosferatu = a === 'Aparência' && state.clan === 'nosferatu';
+    return `<div class="attr-row">
+      <span class="attr-label">${a}${isNosferatu ? ' <span style="color:var(--blood-light);font-size:0.7rem;">(sempre 0)</span>' : ''}</span>
+      <div class="dots" id="dots-${a}">
+        ${[1,2,3,4,5].map(i => `<div class="dot ${val >= i ? 'filled' : ''} ${isNosferatu ? 'disabled' : ''}" onclick="${isNosferatu ? '' : `setDot('${a}',${i})`}" style="${isNosferatu ? 'opacity:0.3;cursor:default;' : ''}"></div>`).join('')}
+      </div>
+      ${a === 'Força' ? '<span class="attr-note">combate</span>' : a === 'Inteligência' ? '<span class="attr-note">raciocínio</span>' : ''}
+    </div>`;
+  }).join('');
+}
+
+function setDot(attr, val) {
+  state.attrs[attr] = state.attrs[attr] === val ? Math.max(1, val - 1) : val;
+  const group = ATTRS_PHYSICAL.includes(attr) ? 'attrs-physical' : ATTRS_SOCIAL.includes(attr) ? 'attrs-social' : 'attrs-mental';
+  const attrs = ATTRS_PHYSICAL.includes(attr) ? ATTRS_PHYSICAL : ATTRS_SOCIAL.includes(attr) ? ATTRS_SOCIAL : ATTRS_MENTAL;
+  const infoId = ATTRS_PHYSICAL.includes(attr) ? 'phys-info' : ATTRS_SOCIAL.includes(attr) ? 'soc-info' : 'ment-info';
+  renderAttrGroup(group, attrs, infoId);
+  renderAttrOrSkillInfo('attr');
+}
+
+function renderAttrOrSkillInfo(type) {
+  if (type === 'attr') {
+    const pPts = state.attrs['Força'] + state.attrs['Destreza'] + state.attrs['Vigor'] - 3;
+    const sPts = state.attrs['Carisma'] + state.attrs['Manipulação'] + state.attrs['Aparência'] - 3;
+    const mPts = state.attrs['Percepção'] + state.attrs['Inteligência'] + state.attrs['Raciocínio'] - 3;
+    document.getElementById('phys-info').textContent = `pontos extras gastos: ${pPts}`;
+    document.getElementById('soc-info').textContent = `pontos extras gastos: ${sPts}`;
+    document.getElementById('ment-info').textContent = `pontos extras gastos: ${mPts}`;
+  }
+}
+
+function initAttrRender() {
+  renderAttrGroup('attrs-physical', ATTRS_PHYSICAL, 'phys-info');
+  renderAttrGroup('attrs-social', ATTRS_SOCIAL, 'soc-info');
+  renderAttrGroup('attrs-mental', ATTRS_MENTAL, 'ment-info');
+}
+
+// ==================== SKILLS ====================
+function renderSkillGroup(containerId, skills, infoId) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = skills.map(s => {
+    const val = state.skills[s];
+    return `<div class="attr-row">
+      <span class="attr-label">${s}</span>
+      <div class="dots">
+        ${[1,2,3,4,5].map(i => `<div class="dot ${val >= i ? 'filled' : ''}" onclick="setSkillDot('${s}',${i})"></div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setSkillDot(skill, val) {
+  state.skills[skill] = state.skills[skill] === val ? Math.max(0, val - 1) : val;
+  const group = SKILLS_TALENTS.includes(skill) ? 'talents' : SKILLS_PERICIAS.includes(skill) ? 'pericias' : 'knowledge';
+  const containerId = 'skills-' + group;
+  const skillArr = SKILLS_TALENTS.includes(skill) ? SKILLS_TALENTS : SKILLS_PERICIAS.includes(skill) ? SKILLS_PERICIAS : SKILLS_KNOWLEDGE;
+  const infoId = group === 'talents' ? 'tal-info' : group === 'pericias' ? 'per-info' : 'kno-info';
+  renderSkillGroup(containerId, skillArr, infoId);
+  updateSkillInfo();
+}
+
+function updateSkillInfo() {
+  const t = SKILLS_TALENTS.reduce((s,k) => s + state.skills[k], 0);
+  const p = SKILLS_PERICIAS.reduce((s,k) => s + state.skills[k], 0);
+  const k = SKILLS_KNOWLEDGE.reduce((s,k2) => s + state.skills[k2], 0);
+  document.getElementById('tal-info').textContent = `pontos gastos: ${t}`;
+  document.getElementById('per-info').textContent = `pontos gastos: ${p}`;
+  document.getElementById('kno-info').textContent = `pontos gastos: ${k}`;
+}
+
+function initSkillRender() {
+  renderSkillGroup('skills-talents', SKILLS_TALENTS, 'tal-info');
+  renderSkillGroup('skills-pericias', SKILLS_PERICIAS, 'per-info');
+  renderSkillGroup('skills-knowledge', SKILLS_KNOWLEDGE, 'kno-info');
+}
+
+// ==================== DISCIPLINES ====================
+function renderDiscGrid() {
+  const clan = state.clan ? CLANS[state.clan] : null;
+  const clanDiscs = clan ? clan.disc : [];
+  const grid = document.getElementById('discGrid');
+  const allDiscs = [...new Set([...clanDiscs, ...Object.keys(DISCIPLINES)])];
+  grid.innerHTML = allDiscs.map(d => {
+    const isClan = clanDiscs.includes(d);
+    const val = state.disciplines[d] || 0;
+    return `<div class="disc-item ${isClan ? 'clan-disc' : ''}">
+      <div class="disc-item-top">
+        <span class="disc-name">${d}</span>
+        ${isClan ? '<span class="disc-clan-badge">Clã</span>' : ''}
+      </div>
+      <div class="disc-desc">${DISCIPLINES[d]}</div>
+      <div class="dots" style="margin-top:0.5rem">
+        ${[1,2,3].map(i => `<div class="dot ${val >= i ? 'filled' : ''}" onclick="setDisc('${d}',${i})"></div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setDisc(disc, val) {
+  state.disciplines[disc] = state.disciplines[disc] === val ? Math.max(0, val - 1) : val;
+  renderDiscGrid();
+}
+
+// ==================== BACKGROUNDS ====================
+function renderBackgrounds() {
+  const list = document.getElementById('bgList');
+  list.innerHTML = BACKGROUNDS.map(bg => {
+    const val = state.backgrounds[bg] || 0;
+    return `<div class="bg-item">
+      <span style="width:130px;font-size:0.9rem;color:var(--parchment-dark);flex-shrink:0;">${bg}</span>
+      <div class="dots">
+        ${[1,2,3,4,5].map(i => `<div class="dot ${val >= i ? 'filled' : ''}" onclick="setBg('${bg}',${i})"></div>`).join('')}
+      </div>
+      <span style="font-size:0.8rem;color:var(--muted);margin-left:0.5rem;width:20px;text-align:right">${val}</span>
+    </div>`;
+  }).join('');
+  const total = Object.values(state.backgrounds).reduce((a,b) => a+b, 0);
+  const el = document.getElementById('bgPtsDisplay');
+  el.textContent = 5 - total;
+  el.className = 'points-bar-count ' + (5 - total < 0 ? 'warn' : 5 - total === 0 ? 'ok' : '');
+}
+
+function setBg(bg, val) {
+  state.backgrounds[bg] = state.backgrounds[bg] === val ? Math.max(0, val - 1) : val;
+  renderBackgrounds();
+}
+
+// ==================== VIRTUES ====================
+function renderVirtues() {
+  const list = document.getElementById('virtueList');
+  list.innerHTML = VIRTUES.map(v => {
+    const val = state.virtues[v.id];
+    return `<div class="virtue-item">
+      <div class="virtue-top">
+        <div><div class="virtue-name">${v.name}</div><div class="virtue-desc">${v.desc}</div></div>
+        <div class="dots" style="margin-left:1rem">
+          ${[1,2,3,4,5].map(i => `<div class="dot ${val >= i ? 'filled' : ''}" onclick="setVirtue('${v.id}',${i})"></div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setVirtue(id, val) {
+  state.virtues[id] = state.virtues[id] === val ? Math.max(1, val - 1) : val;
+  renderVirtues();
+  updateDerived();
+}
+
+// ==================== DERIVED ====================
+function getDerived() {
+  const humanity = (state.virtues.consciencia || 1) + (state.virtues.autocontrole || 1);
+  const willpower = state.virtues.coragem || 1;
+  const genMap = { 13: 10, 12: 11, 11: 12, 10: 13, 9: 14 };
+  const gen = parseInt(document.getElementById('charGen')?.value || '13');
+  const bloodPts = genMap[gen] || 10;
+  return { humanity, willpower, bloodPts };
+}
+
+function updateDerived() {
+  const d = getDerived();
+  const el = document.getElementById('derivedStats');
+  if (!el) return;
+  el.innerHTML = `
+    <div class="derived-stat"><span class="derived-value">${d.humanity}</span><span class="derived-label">Humanidade</span></div>
+    <div class="derived-stat"><span class="derived-value">${d.willpower}</span><span class="derived-label">Força de Vontade</span></div>
+    <div class="derived-stat"><span class="derived-value">${d.bloodPts}</span><span class="derived-label">Pontos de Sangue</span></div>
+  `;
+}
+
+// ==================== FINAL SHEET ====================
+function renderFichaFinal() {
+  const name = document.getElementById('charName')?.value || 'Sem nome';
+  const player = document.getElementById('playerName')?.value || '';
+  const concept = document.getElementById('charConcept')?.value || '';
+  const clan = state.clan ? CLANS[state.clan] : null;
+  const nature = document.getElementById('charNature')?.value || '';
+  const behavior = document.getElementById('charBehavior')?.value || '';
+  const d = getDerived();
+  const gen = document.getElementById('charGen')?.value || '13';
+
+  function dotsHTML(val, max=5) {
+    return `<div class="ficha-dots">${Array.from({length:max},(_,i) => `<div class="ficha-dot ${i < val ? 'f' : ''}"></div>`).join('')}</div>`;
+  }
+
+  document.getElementById('fichaFinal').innerHTML = `
+    <div class="ficha-sheet">
+      <div class="ficha-header">
+        <h2>🩸 Vampiro: A Máscara</h2>
+        <p>Edição de 20º Aniversário — Ficha de Personagem</p>
+      </div>
+      <div class="ficha-3col">
+        <div class="ficha-section">
+          <h3>Identidade</h3>
+          <div class="ficha-row"><span>Nome</span><strong>${name}</strong></div>
+          <div class="ficha-row"><span>Jogador</span><strong>${player}</strong></div>
+          <div class="ficha-row"><span>Clã</span><strong>${clan ? clan.name : '—'}</strong></div>
+          <div class="ficha-row"><span>Geração</span><strong>${gen}ª</strong></div>
+          <div class="ficha-row"><span>Conceito</span><strong style="font-size:0.8rem">${concept}</strong></div>
+          <div class="ficha-row"><span>Natureza</span><strong style="font-size:0.8rem">${nature.split(' — ')[0]}</strong></div>
+          <div class="ficha-row"><span>Comportamento</span><strong>${behavior}</strong></div>
+        </div>
+        <div class="ficha-section">
+          <h3>Valores Derivados</h3>
+          <div class="ficha-row"><span>Humanidade</span>${dotsHTML(d.humanity)}</div>
+          <div class="ficha-row"><span>Força de Vontade</span>${dotsHTML(d.willpower)}</div>
+          <div class="ficha-row"><span>Pts. de Sangue</span><strong>${d.bloodPts}</strong></div>
+          ${clan ? `<div style="margin-top:0.75rem;font-size:0.75rem;color:var(--ink-light);font-style:italic;"><strong style="font-family:'Inter',sans-serif;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--blood-dark);">Disciplinas do Clã</strong><br>${clan.disc.join(', ')}</div>` : ''}
+        </div>
+        <div class="ficha-section">
+          <h3>Antecedentes</h3>
+          ${BACKGROUNDS.map(bg => state.backgrounds[bg] > 0 ? `<div class="ficha-row"><span>${bg}</span>${dotsHTML(state.backgrounds[bg])}</div>` : '').join('')}
+          <h3 style="margin-top:0.75rem">Virtudes</h3>
+          ${VIRTUES.map(v => `<div class="ficha-row"><span>${v.name}</span>${dotsHTML(state.virtues[v.id])}</div>`).join('')}
+        </div>
+      </div>
+      <div class="ficha-3col" style="margin-top:1rem">
+        <div class="ficha-section">
+          <h3>Atributos Físicos</h3>
+          ${ATTRS_PHYSICAL.map(a => `<div class="ficha-row"><span>${a}</span>${dotsHTML(state.attrs[a])}</div>`).join('')}
+        </div>
+        <div class="ficha-section">
+          <h3>Atributos Sociais</h3>
+          ${ATTRS_SOCIAL.map(a => `<div class="ficha-row"><span>${a}</span>${dotsHTML(state.attrs[a])}</div>`).join('')}
+        </div>
+        <div class="ficha-section">
+          <h3>Atributos Mentais</h3>
+          ${ATTRS_MENTAL.map(a => `<div class="ficha-row"><span>${a}</span>${dotsHTML(state.attrs[a])}</div>`).join('')}
+        </div>
+      </div>
+      <div class="ficha-3col" style="margin-top:1rem">
+        <div class="ficha-section">
+          <h3>Talentos</h3>
+          ${SKILLS_TALENTS.filter(s => state.skills[s] > 0).map(s => `<div class="ficha-row"><span>${s}</span>${dotsHTML(state.skills[s])}</div>`).join('')}
+          ${SKILLS_TALENTS.filter(s => state.skills[s] === 0).slice(0,3).map(s => `<div class="ficha-row" style="opacity:0.3"><span>${s}</span>${dotsHTML(0)}</div>`).join('')}
+        </div>
+        <div class="ficha-section">
+          <h3>Perícias</h3>
+          ${SKILLS_PERICIAS.filter(s => state.skills[s] > 0).map(s => `<div class="ficha-row"><span>${s}</span>${dotsHTML(state.skills[s])}</div>`).join('')}
+          ${SKILLS_PERICIAS.filter(s => state.skills[s] === 0).slice(0,3).map(s => `<div class="ficha-row" style="opacity:0.3"><span>${s}</span>${dotsHTML(0)}</div>`).join('')}
+        </div>
+        <div class="ficha-section">
+          <h3>Conhecimentos</h3>
+          ${SKILLS_KNOWLEDGE.filter(s => state.skills[s] > 0).map(s => `<div class="ficha-row"><span>${s}</span>${dotsHTML(state.skills[s])}</div>`).join('')}
+          ${SKILLS_KNOWLEDGE.filter(s => state.skills[s] === 0).slice(0,3).map(s => `<div class="ficha-row" style="opacity:0.3"><span>${s}</span>${dotsHTML(0)}</div>`).join('')}
+        </div>
+      </div>
+      <div class="ficha-section" style="margin-top:1rem">
+        <h3>Disciplinas</h3>
+        <div class="ficha-3col">
+          ${Object.entries(state.disciplines).filter(([,v]) => v > 0).map(([d,v]) => `<div class="ficha-row"><span>${d}</span>${dotsHTML(v)}</div>`).join('') || '<p style="color:var(--ink-light);font-style:italic;font-size:0.85rem">Nenhuma disciplina selecionada</p>'}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ==================== SAVE ====================
+function saveChar() {
+  const data = {
+    name: document.getElementById('charName')?.value,
+    player: document.getElementById('playerName')?.value,
+    clan: state.clan,
+    concept: document.getElementById('charConcept')?.value,
+    nature: document.getElementById('charNature')?.value,
+    behavior: document.getElementById('charBehavior')?.value,
+    generation: document.getElementById('charGen')?.value,
+    attrs: state.attrs, skills: state.skills,
+    disciplines: state.disciplines, backgrounds: state.backgrounds,
+    virtues: state.virtues,
+    derived: getDerived()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = (data.name || 'personagem') + '_vampiro.json';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('Ficha salva!');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function updateSidebar() { /* hook for future sidebar context */ }
+
+// ==================== AI ====================
+const aiContext = `Você é um assistente especialista em Vampiro: A Máscara (Edição 20º Aniversário), o RPG de mesa da White Wolf. 
+Responda SEMPRE em português brasileiro. 
+Seja preciso e use terminologia do livro (Narrador, Membros, Cainitas, Abraço, etc).
+Explique de forma clara e didática, como um veterano do jogo ensinando iniciantes.
+Seja conciso — no máximo 3 parágrafos por resposta.
+Quando fizer sentido, use exemplos práticos de jogo.`;
+
+const aiHistory = [];
+
+async function sendAI() {
+  const input = document.getElementById('aiInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  addAIMsg('user', msg);
+  aiHistory.push({ role: 'user', content: msg });
+  const loadingId = addAILoading();
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: aiContext,
+        messages: aiHistory.map(m => ({ role: m.role, content: m.content }))
+      })
+    });
+    const data = await res.json();
+    removeLoading(loadingId);
+    const reply = data.content?.[0]?.text || 'Desculpe, não consegui responder.';
+    addAIMsg('assistant', reply);
+    aiHistory.push({ role: 'assistant', content: reply });
+    if (aiHistory.length > 20) aiHistory.splice(0, 2);
+  } catch(e) {
+    removeLoading(loadingId);
+    addAIMsg('assistant', 'Erro ao conectar com a IA. Verifique sua conexão.');
+  }
+}
+
+function askQuick(q) {
+  document.getElementById('aiInput').value = q;
+  sendAI();
+}
+
+function aiKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAI(); }
+}
+
+function addAIMsg(role, text) {
+  const container = document.getElementById('aiMessages');
+  const div = document.createElement('div');
+  div.className = 'ai-msg ' + role;
+  div.innerHTML = `<div class="msg-label">${role === 'assistant' ? '🩸 Assistente' : '👤 Você'}</div>${escapeHtml(text).replace(/\n/g,'<br>')}`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function addAILoading() {
+  const container = document.getElementById('aiMessages');
+  const div = document.createElement('div');
+  div.className = 'ai-msg assistant';
+  div.id = 'loading-' + Date.now();
+  div.innerHTML = `<div class="msg-label">🩸 Assistente</div><div class="ai-loading"><span></span><span></span><span></span></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div.id;
+}
+
+function removeLoading(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ==================== INIT ====================
+renderClans();
+initAttrRender();
+initSkillRender();
+renderDiscGrid();
+renderBackgrounds();
+renderVirtues();
+updateDerived();
+
+// bonus attrs/skills mirrors
+function renderBonusAttrs() {
+  const el = document.getElementById('bonus-attrs');
+  if (!el) return;
+  el.innerHTML = [...ATTRS_PHYSICAL,...ATTRS_SOCIAL,...ATTRS_MENTAL].map(a => {
+    const val = state.attrs[a];
+    return `<div class="attr-row"><span class="attr-label">${a}</span>
+      <div class="dots">${[1,2,3,4,5].map(i => `<div class="dot ${val >= i ? 'filled' : ''}" onclick="setDot('${a}',${i}); renderBonusAttrs();"></div>`).join('')}</div>
+    </div>`;
+  }).join('');
+}
+function renderBonusSkills() {
+  const el = document.getElementById('bonus-skills');
+  if (!el) return;
+  el.innerHTML = [...SKILLS_TALENTS,...SKILLS_PERICIAS,...SKILLS_KNOWLEDGE].filter(s => state.skills[s] > 0 || true).slice(0,15).map(s => {
+    const val = state.skills[s];
+    return `<div class="attr-row"><span class="attr-label" style="width:150px">${s}</span>
+      <div class="dots">${[1,2,3,4,5].map(i => `<div class="dot ${val >= i ? 'filled' : ''}" onclick="setSkillDot('${s}',${i}); renderBonusSkills();"></div>`).join('')}</div>
+    </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>
